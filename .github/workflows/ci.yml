@@ -4,21 +4,29 @@ on:
   pull_request:
 
 jobs:
-  c-core-linux:
+  rust-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: C core tests (ASan + UBSan)
-        run: make test
-      - name: C core tests (TSan)
-        run: make -B test SAN=-fsanitize=thread
+      - name: cargo fmt / clippy
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+      - name: cargo test
+        run: cargo test
+      - name: C ABI tests against the Rust staticlib (ASan + UBSan)
+        run: make test-c
 
   swift-macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: C core tests on Darwin (F_BARRIERFSYNC / F_FULLFSYNC / clonefile paths)
-        run: make test
+      - name: cargo test on Darwin (F_BARRIERFSYNC / F_FULLFSYNC / clonefile paths)
+        run: cargo test
+      - name: C ABI tests on Darwin
+        run: make test-c
+      - name: Build CFlashIO.xcframework
+        run: make xcframework
       - name: swift test (macOS)
         run: swift test
       - name: Build for iOS Simulator

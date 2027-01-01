@@ -8,7 +8,8 @@ let package = Package(
         .library(name: "FlashIO", targets: ["FlashIO"]),
     ],
     targets: [
-        .target(name: "CFlashIO", path: "Sources/CFlashIO"),
+        // Rust core (see Cargo.toml). Build it first with `make xcframework`.
+        .binaryTarget(name: "CFlashIO", path: "build/CFlashIO.xcframework"),
         .target(name: "FlashIO", dependencies: ["CFlashIO"], path: "Sources/FlashIO"),
         .testTarget(name: "FlashIOTests", dependencies: ["FlashIO"], path: "Tests/FlashIOTests"),
     ]
