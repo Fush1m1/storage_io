@@ -1,0 +1,4 @@
+module CFlashIO {
+    header "flashio.h"
+    export *
+}

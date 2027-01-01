@@ -1,25 +1,41 @@
-# Builds and tests the C core on Linux/macOS (the Swift package is built by SwiftPM/Xcode).
+# Rust core: `cargo test`. The C tests/bench link against the Rust staticlib
+# to check that the C ABI in include/flashio.h still behaves like before.
 CC      ?= cc
 CFLAGS  ?= -std=c11 -O1 -g -Wall -Wextra -Wpedantic
 SAN     ?= -fsanitize=address,undefined -fno-omit-frame-pointer
-INC      = -ISources/CFlashIO/include
-SRC      = Sources/CFlashIO/platform.c Sources/CFlashIO/store.c
 BUILD    = .build-c
+UNAME   := $(shell uname -s)
+ifeq ($(UNAME),Linux)
+LIBS     = -lpthread -ldl -lm
+else
+LIBS     = -lpthread
+endif
 
-.PHONY: test bench clean
-test: $(BUILD)/test_flashio
+.PHONY: test test-c bench xcframework clean
+test:
+	cargo test
+
+test-c: $(BUILD)/test_flashio
 	./$(BUILD)/test_flashio
 
-$(BUILD)/test_flashio: $(SRC) tests/c/test_flashio.c Sources/CFlashIO/include/flashio.h
+$(BUILD)/test_flashio: FORCE
+	cargo build
 	@mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) $(SAN) $(INC) $(SRC) tests/c/test_flashio.c -o $@ -lpthread
+	$(CC) $(CFLAGS) $(SAN) -Iinclude tests/c/test_flashio.c target/debug/libflashio.a -o $@ $(LIBS)
 
 bench: $(BUILD)/bench
 	./$(BUILD)/bench
 
-$(BUILD)/bench: $(SRC) tests/c/bench.c Sources/CFlashIO/include/flashio.h
+$(BUILD)/bench: FORCE
+	cargo build --release
 	@mkdir -p $(BUILD)
-	$(CC) -std=c11 -O2 $(INC) $(SRC) tests/c/bench.c -o $@ -lpthread
+	$(CC) -std=c11 -O2 -Iinclude tests/c/bench.c target/release/libflashio.a -o $@ $(LIBS)
+
+xcframework:
+	./scripts/build-xcframework.sh
 
 clean:
-	rm -r -f .build-c
+	cargo clean
+	rm -r -f $(BUILD) build
+
+FORCE:
